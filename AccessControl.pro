@@ -14,3 +14,6 @@ SOURCES += \
 
 HEADERS += \
     src/ui/mainwindow.h
+
+RESOURCES += \
+    resources/resources.qrc

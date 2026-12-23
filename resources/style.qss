@@ -1,0 +1,21 @@
+/* 全局暗色基础样式 */
+QWidget {
+    background-color: #1e2227;
+    color: #e6e6e6;
+    font-family: "Microsoft YaHei", "SimHei", sans-serif;
+    font-size: 13px;
+}
+
+QMainWindow {
+    background-color: #1e2227;
+}
+
+QLabel {
+    background: transparent;
+}
+
+QStatusBar {
+    background-color: #181b20;
+    color: #9aa4b2;
+    border-top: 1px solid #2b313a;
+}
