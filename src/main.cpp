@@ -1,7 +1,9 @@
 #include "ui/mainwindow.h"
+#include "data/database.h"
 
 #include <QApplication>
 #include <QFile>
+#include <QMessageBox>
 
 int main(int argc, char *argv[])
 {
@@ -15,8 +17,18 @@ int main(int argc, char *argv[])
         a.setStyleSheet(QString::fromUtf8(styleFile.readAll()));
     }
 
+    // 初始化数据库（建库、建表、种子数据）
+    if (!Database::instance().open()) {
+        QMessageBox::critical(nullptr,
+                              QStringLiteral("数据库初始化失败"),
+                              Database::instance().lastError());
+        return 1;
+    }
+
     MainWindow w;
     w.show();
 
-    return a.exec();
+    const int ret = a.exec();
+    Database::instance().close();
+    return ret;
 }
