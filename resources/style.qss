@@ -1,4 +1,4 @@
-/* 全局暗色基础样式 */
+/* ========== 全局暗色基础样式 ========== */
 QWidget {
     background-color: #1e2227;
     color: #e6e6e6;
@@ -18,4 +18,198 @@ QStatusBar {
     background-color: #181b20;
     color: #9aa4b2;
     border-top: 1px solid #2b313a;
+}
+
+/* ========== 侧边导航栏 ========== */
+QFrame#sidebar {
+    background-color: #16191d;
+    border-right: 1px solid #2b313a;
+}
+
+QWidget#sidebarHeader {
+    background-color: #16191d;
+    border-bottom: 1px solid #2b313a;
+}
+
+QLabel#appTitle {
+    font-size: 16px;
+    font-weight: bold;
+    color: #ffffff;
+}
+
+QLabel#appSubTitle {
+    font-size: 11px;
+    color: #6f7b8a;
+}
+
+QPushButton#navButton {
+    background-color: transparent;
+    color: #b6c0cc;
+    border: none;
+    border-left: 3px solid transparent;
+    padding-left: 21px;
+    text-align: left;
+    font-size: 14px;
+}
+
+QPushButton#navButton:hover {
+    background-color: #1f252c;
+    color: #ffffff;
+}
+
+QPushButton#navButton:checked {
+    background-color: #232c3a;
+    color: #4c9aff;
+    border-left: 3px solid #4c9aff;
+    font-weight: bold;
+}
+
+QLabel#sidebarFooter {
+    color: #5d6774;
+    font-size: 11px;
+    padding: 4px 0;
+}
+
+/* ========== 页面通用 ========== */
+QStackedWidget#pageStack {
+    background-color: #1e2227;
+}
+
+QLabel#pageTitle {
+    font-size: 20px;
+    font-weight: bold;
+    color: #ffffff;
+}
+
+QLabel#pageHint {
+    color: #8b95a3;
+}
+
+/* ========== 通用控件 ========== */
+QPushButton {
+    background-color: #2a3038;
+    color: #e6e6e6;
+    border: 1px solid #3a424d;
+    border-radius: 4px;
+    padding: 6px 14px;
+}
+
+QPushButton:hover {
+    background-color: #333b45;
+    border-color: #4c9aff;
+}
+
+QPushButton:pressed {
+    background-color: #242a31;
+}
+
+QPushButton:disabled {
+    background-color: #23272d;
+    color: #5d6774;
+    border-color: #2b313a;
+}
+
+QPushButton[accent="true"] {
+    background-color: #2a6df4;
+    border-color: #2a6df4;
+    color: #ffffff;
+}
+
+QPushButton[accent="true"]:hover {
+    background-color: #3d7cf6;
+    border-color: #3d7cf6;
+}
+
+QPushButton[danger="true"] {
+    background-color: #b33a3a;
+    border-color: #b33a3a;
+    color: #ffffff;
+}
+
+QPushButton[danger="true"]:hover {
+    background-color: #c94646;
+    border-color: #c94646;
+}
+
+QLineEdit, QComboBox, QDateEdit, QTimeEdit, QDateTimeEdit, QSpinBox, QTextEdit, QPlainTextEdit {
+    background-color: #171b20;
+    color: #e6e6e6;
+    border: 1px solid #333b45;
+    border-radius: 4px;
+    padding: 5px 8px;
+    selection-background-color: #2a6df4;
+}
+
+QLineEdit:focus, QComboBox:focus, QDateEdit:focus, QTimeEdit:focus,
+QDateTimeEdit:focus, QSpinBox:focus, QTextEdit:focus, QPlainTextEdit:focus {
+    border-color: #4c9aff;
+}
+
+QComboBox QAbstractItemView {
+    background-color: #1b2026;
+    border: 1px solid #333b45;
+    selection-background-color: #2a6df4;
+}
+
+/* ========== 表格 ========== */
+QTableView {
+    background-color: #1a1e23;
+    alternate-background-color: #1e2329;
+    color: #e6e6e6;
+    gridline-color: #2b313a;
+    border: 1px solid #2b313a;
+    border-radius: 4px;
+    selection-background-color: #2a4a7a;
+    selection-color: #ffffff;
+}
+
+QHeaderView::section {
+    background-color: #232931;
+    color: #b6c0cc;
+    border: none;
+    border-right: 1px solid #2b313a;
+    border-bottom: 1px solid #2b313a;
+    padding: 6px 8px;
+    font-weight: bold;
+}
+
+/* ========== 滚动条 ========== */
+QScrollBar:vertical {
+    background: transparent;
+    width: 10px;
+    margin: 0;
+}
+
+QScrollBar::handle:vertical {
+    background: #3a424d;
+    border-radius: 5px;
+    min-height: 30px;
+}
+
+QScrollBar::handle:vertical:hover {
+    background: #4c5866;
+}
+
+QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
+    height: 0;
+}
+
+QScrollBar:horizontal {
+    background: transparent;
+    height: 10px;
+    margin: 0;
+}
+
+QScrollBar::handle:horizontal {
+    background: #3a424d;
+    border-radius: 5px;
+    min-width: 30px;
+}
+
+QScrollBar::handle:horizontal:hover {
+    background: #4c5866;
+}
+
+QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal {
+    width: 0;
 }
