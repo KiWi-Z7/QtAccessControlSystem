@@ -1,0 +1,36 @@
+# 构建产物
+build*/
+debug/
+release/
+*.o
+*.obj
+*.exe
+Makefile*
+moc_*.cpp
+moc_*.h
+qrc_*.cpp
+ui_*.h
+*.moc
+
+# Qt Creator 本地配置
+*.pro.user
+*.pro.user.*
+CMakeLists.txt.user*
+
+# 运行期生成数据（数据库、抓拍图片、导出文件、日志）
+data/*.db
+data/*.db-journal
+data/*.db-wal
+data/*.db-shm
+data/snapshots/
+data/exports/
+logs/
+*.log
+
+# 系统与编辑器临时文件
+.DS_Store
+Thumbs.db
+*.swp
+*~
+.vscode/
+.idea/
