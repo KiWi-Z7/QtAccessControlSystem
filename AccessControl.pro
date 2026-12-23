@@ -5,6 +5,23 @@ TEMPLATE = app
 
 CONFIG += c++11
 
-SOURCES += src/main.cpp src/ui/mainwindow.cpp
+INCLUDEPATH += src
+
+SOURCES += src/main.cpp
+SOURCES += src/ui/mainwindow.cpp
+SOURCES += src/ui/pages/dashboardpage.cpp
+SOURCES += src/ui/pages/personpage.cpp
+SOURCES += src/ui/pages/accesspage.cpp
+SOURCES += src/ui/pages/visitorpage.cpp
+SOURCES += src/ui/pages/recordpage.cpp
+SOURCES += src/ui/pages/monitorpage.cpp
+
 HEADERS += src/ui/mainwindow.h
+HEADERS += src/ui/pages/dashboardpage.h
+HEADERS += src/ui/pages/personpage.h
+HEADERS += src/ui/pages/accesspage.h
+HEADERS += src/ui/pages/visitorpage.h
+HEADERS += src/ui/pages/recordpage.h
+HEADERS += src/ui/pages/monitorpage.h
+
 RESOURCES += resources/resources.qrc
