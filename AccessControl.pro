@@ -1,4 +1,4 @@
-QT += core gui widgets
+QT += core gui widgets sql
 
 TARGET = AccessControl
 TEMPLATE = app
@@ -8,6 +8,7 @@ CONFIG += c++11
 INCLUDEPATH += src
 
 SOURCES += src/main.cpp
+SOURCES += src/data/database.cpp
 SOURCES += src/ui/mainwindow.cpp
 SOURCES += src/ui/pages/dashboardpage.cpp
 SOURCES += src/ui/pages/personpage.cpp
@@ -16,6 +17,7 @@ SOURCES += src/ui/pages/visitorpage.cpp
 SOURCES += src/ui/pages/recordpage.cpp
 SOURCES += src/ui/pages/monitorpage.cpp
 
+HEADERS += src/data/database.h
 HEADERS += src/ui/mainwindow.h
 HEADERS += src/ui/pages/dashboardpage.h
 HEADERS += src/ui/pages/personpage.h
