@@ -85,6 +85,18 @@ QLabel#pageHint {
     color: #8b95a3;
 }
 
+/* ========== 对话框 ========== */
+QDialog {
+    background-color: #1e2227;
+}
+
+QLabel#photoPreview {
+    background-color: #171b20;
+    border: 1px solid #333b45;
+    border-radius: 4px;
+    color: #6f7b8a;
+}
+
 /* ========== 通用控件 ========== */
 QPushButton {
     background-color: #2a3038;
