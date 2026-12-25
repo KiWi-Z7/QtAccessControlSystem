@@ -85,6 +85,14 @@ QLabel#pageHint {
     color: #8b95a3;
 }
 
+QLabel#countLabel {
+    color: #8b95a3;
+}
+
+QLineEdit#searchEdit {
+    min-width: 260px;
+}
+
 /* ========== 对话框 ========== */
 QDialog {
     background-color: #1e2227;
