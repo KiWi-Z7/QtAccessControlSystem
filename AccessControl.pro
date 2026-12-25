@@ -10,6 +10,8 @@ INCLUDEPATH += src
 SOURCES += src/main.cpp
 SOURCES += src/data/database.cpp
 SOURCES += src/data/passwordutil.cpp
+SOURCES += src/data/dao/persondao.cpp
+SOURCES += src/core/model/persontablemodel.cpp
 SOURCES += src/ui/mainwindow.cpp
 SOURCES += src/ui/pages/dashboardpage.cpp
 SOURCES += src/ui/pages/personpage.cpp
@@ -20,6 +22,8 @@ SOURCES += src/ui/pages/monitorpage.cpp
 
 HEADERS += src/data/database.h
 HEADERS += src/data/passwordutil.h
+HEADERS += src/data/dao/persondao.h
+HEADERS += src/core/model/persontablemodel.h
 HEADERS += src/ui/mainwindow.h
 HEADERS += src/ui/pages/dashboardpage.h
 HEADERS += src/ui/pages/personpage.h
