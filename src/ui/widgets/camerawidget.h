@@ -4,13 +4,19 @@
 #include <QPixmap>
 #include <QWidget>
 
+class QCamera;
+class QCameraImageCapture;
+class QCameraViewfinder;
 class QLabel;
+class QMediaPlayer;
 class QPushButton;
 class QStackedWidget;
+class QVideoWidget;
 
 /**
  * 摄像头预览与抓拍组件。
- * 有可用摄像头时显示实时画面；否则自动降级为本地图片 / 视频模拟源，
+ * 有可用摄像头时使用 QCamera 实时预览 + QCameraImageCapture 抓拍；
+ * 无摄像头或启动失败时自动降级为本地图片 / 视频模拟源，
  * 抓拍统一保存到 data/snapshots/ 并发出 snapshotSaved 信号。
  */
 class CameraWidget : public QWidget
@@ -54,6 +60,7 @@ protected:
 private slots:
     void onBrowseImage();
     void onBrowseVideo();
+    void onImageSaved(int id, const QString &fileName);
 
 private:
     void setupUi();
@@ -64,14 +71,22 @@ private:
     void updateFallbackPixmap();
     void updateStatus();
     void updateFallbackButtons();
+    void releaseCamera();
+    void releasePlayer();
     QPixmap generatePlaceholderPixmap() const;
     QString nextSnapshotPath() const;
 
     QStackedWidget *m_previewStack = nullptr;
     QLabel *m_imageLabel = nullptr;
+    QCameraViewfinder *m_viewfinder = nullptr;
+    QVideoWidget *m_videoWidget = nullptr;
     QLabel *m_statusLabel = nullptr;
     QPushButton *m_browseImageBtn = nullptr;
     QPushButton *m_browseVideoBtn = nullptr;
+
+    QCamera *m_camera = nullptr;
+    QCameraImageCapture *m_imageCapture = nullptr;
+    QMediaPlayer *m_player = nullptr;
 
     Mode m_mode = ModeUnavailable;
     QString m_sourceDescription;

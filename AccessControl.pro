@@ -1,4 +1,4 @@
-QT += core gui widgets sql
+QT += core gui widgets sql multimedia multimediawidgets
 
 TARGET = AccessControl
 TEMPLATE = app

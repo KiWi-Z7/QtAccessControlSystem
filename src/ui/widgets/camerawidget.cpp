@@ -1,5 +1,9 @@
 #include "camerawidget.h"
 
+#include <QCamera>
+#include <QCameraImageCapture>
+#include <QCameraInfo>
+#include <QCameraViewfinder>
 #include <QCoreApplication>
 #include <QDateTime>
 #include <QDir>
@@ -9,11 +13,13 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLinearGradient>
+#include <QMediaPlayer>
 #include <QPainter>
 #include <QPushButton>
 #include <QResizeEvent>
 #include <QStackedWidget>
 #include <QVBoxLayout>
+#include <QVideoWidget>
 
 CameraWidget::CameraWidget(QWidget *parent)
     : QWidget(parent)
@@ -24,6 +30,8 @@ CameraWidget::CameraWidget(QWidget *parent)
 CameraWidget::~CameraWidget()
 {
     stop();
+    releaseCamera();
+    releasePlayer();
 }
 
 void CameraWidget::setupUi()
@@ -32,7 +40,7 @@ void CameraWidget::setupUi()
     root->setContentsMargins(0, 0, 0, 0);
     root->setSpacing(8);
 
-    // 预览区
+    // 预览区：本地图片 / 实时摄像头 / 本地视频 三选一
     m_previewStack = new QStackedWidget(this);
     m_previewStack->setObjectName(QStringLiteral("cameraPreview"));
     m_previewStack->setMinimumSize(480, 320);
@@ -42,6 +50,9 @@ void CameraWidget::setupUi()
     m_imageLabel->setAlignment(Qt::AlignCenter);
     m_imageLabel->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Ignored);
     m_previewStack->addWidget(m_imageLabel);
+
+    m_viewfinder = new QCameraViewfinder(m_previewStack);
+    m_previewStack->addWidget(m_viewfinder);
 
     root->addWidget(m_previewStack, 1);
 
@@ -91,12 +102,74 @@ void CameraWidget::start()
 
 void CameraWidget::stop()
 {
+    if (m_camera) {
+        m_camera->stop();
+    }
+    if (m_player) {
+        m_player->stop();
+    }
 }
 
 void CameraWidget::startCamera()
 {
-    // 真实摄像头接入在后续提交中实现，此处先走降级
-    enterFallback(QStringLiteral("未检测到可用摄像头"));
+    const QList<QCameraInfo> cameras = QCameraInfo::availableCameras();
+    if (cameras.isEmpty()) {
+        enterFallback(QStringLiteral("未检测到可用摄像头"));
+        return;
+    }
+
+    const QCameraInfo info = cameras.first();
+    m_camera = new QCamera(info, this);
+    m_camera->setViewfinder(m_viewfinder);
+
+    m_imageCapture = new QCameraImageCapture(m_camera, this);
+    m_imageCapture->setCaptureDestination(QCameraImageCapture::CaptureToFile);
+    connect(m_imageCapture, &QCameraImageCapture::imageSaved, this, &CameraWidget::onImageSaved);
+    connect(m_imageCapture, QOverload<int, QCameraImageCapture::Error, const QString &>::of(&QCameraImageCapture::error),
+            this, [this](int, QCameraImageCapture::Error, const QString &errorString) {
+                emit captureFailed(QStringLiteral("抓拍失败：%1").arg(errorString));
+            });
+
+    connect(m_camera, QOverload<QCamera::Error>::of(&QCamera::error), this, [this](QCamera::Error) {
+        const QString detail = m_camera ? m_camera->errorString() : QStringLiteral("未知错误");
+        const QString reason = QStringLiteral("摄像头启动失败：%1").arg(detail);
+        releaseCamera();
+        enterFallback(reason);
+    });
+
+    m_mode = ModeCamera;
+    m_sourceDescription = QStringLiteral("实时摄像头：%1").arg(info.description());
+    m_previewStack->setCurrentWidget(m_viewfinder);
+    updateStatus();
+    updateFallbackButtons();
+    m_camera->start();
+    emit modeChanged(m_mode);
+}
+
+void CameraWidget::releaseCamera()
+{
+    if (m_imageCapture) {
+        m_imageCapture->deleteLater();
+        m_imageCapture = nullptr;
+    }
+    if (m_camera) {
+        m_camera->stop();
+        m_camera->deleteLater();
+        m_camera = nullptr;
+    }
+}
+
+void CameraWidget::releasePlayer()
+{
+    if (m_player) {
+        m_player->stop();
+        m_player->deleteLater();
+        m_player = nullptr;
+    }
+    if (m_videoWidget) {
+        m_videoWidget->deleteLater();
+        m_videoWidget = nullptr;
+    }
 }
 
 void CameraWidget::enterFallback(const QString &reason)
@@ -108,6 +181,9 @@ void CameraWidget::enterFallback(const QString &reason)
 
 void CameraWidget::switchToImageMode(const QPixmap &pixmap, const QString &description)
 {
+    if (m_player) {
+        m_player->stop();
+    }
     m_mode = ModeImage;
     m_sourcePixmap = pixmap;
     m_sourceDescription = description;
@@ -120,8 +196,40 @@ void CameraWidget::switchToImageMode(const QPixmap &pixmap, const QString &descr
 
 void CameraWidget::switchToVideoMode(const QString &filePath)
 {
-    Q_UNUSED(filePath);
-    // 本地视频播放将在后续提交中实现
+    if (!m_player) {
+        m_videoWidget = new QVideoWidget(m_previewStack);
+        m_previewStack->addWidget(m_videoWidget);
+        m_player = new QMediaPlayer(this);
+        m_player->setVideoOutput(m_videoWidget);
+        m_player->setVolume(0);
+
+        // 播放结束后从头循环
+        connect(m_player, &QMediaPlayer::mediaStatusChanged, this, [this](QMediaPlayer::MediaStatus status) {
+            if (status == QMediaPlayer::EndOfMedia && m_player) {
+                m_player->setPosition(0);
+                m_player->play();
+            }
+        });
+        connect(m_player, QOverload<QMediaPlayer::Error>::of(&QMediaPlayer::error), this,
+                [this](QMediaPlayer::Error) {
+                    const QString msg = m_player ? m_player->errorString() : QStringLiteral("未知错误");
+                    m_lastError = QStringLiteral("视频播放失败：%1").arg(msg);
+                    m_previewStack->setCurrentWidget(m_imageLabel);
+                    updateFallbackPixmap();
+                    emit captureFailed(m_lastError);
+                });
+    }
+
+    m_player->setMedia(QUrl::fromLocalFile(filePath));
+    m_player->play();
+
+    m_mode = ModeVideo;
+    m_sourceVideoPath = filePath;
+    m_sourceDescription = QStringLiteral("本地视频：%1").arg(QFileInfo(filePath).fileName());
+    m_previewStack->setCurrentWidget(m_videoWidget);
+    updateStatus();
+    updateFallbackButtons();
+    emit modeChanged(m_mode);
 }
 
 void CameraWidget::updateFallbackPixmap()
@@ -160,7 +268,17 @@ void CameraWidget::resizeEvent(QResizeEvent *event)
 
 void CameraWidget::capture()
 {
-    if (m_mode == ModeImage) {
+    switch (m_mode) {
+    case ModeCamera: {
+        if (!m_camera || !m_imageCapture || !m_imageCapture->isReadyForCapture()) {
+            emit captureFailed(QStringLiteral("摄像头尚未就绪，请稍后再试"));
+            return;
+        }
+        const QString path = nextSnapshotPath();
+        m_imageCapture->capture(path);
+        return;
+    }
+    case ModeImage: {
         if (m_sourcePixmap.isNull()) {
             emit captureFailed(QStringLiteral("当前没有可抓拍的画面"));
             return;
@@ -173,7 +291,34 @@ void CameraWidget::capture()
         emit snapshotSaved(path);
         return;
     }
-    emit captureFailed(QStringLiteral("当前没有可用的视频源"));
+    case ModeVideo: {
+        if (!m_videoWidget) {
+            emit captureFailed(QStringLiteral("当前没有可抓拍的画面"));
+            return;
+        }
+        const QPixmap frame = m_videoWidget->grab();
+        if (frame.isNull()) {
+            emit captureFailed(QStringLiteral("抓拍视频帧失败"));
+            return;
+        }
+        const QString path = nextSnapshotPath();
+        if (!frame.save(path, "PNG")) {
+            emit captureFailed(QStringLiteral("抓拍图片保存失败：%1").arg(path));
+            return;
+        }
+        emit snapshotSaved(path);
+        return;
+    }
+    default:
+        emit captureFailed(QStringLiteral("当前没有可用的视频源"));
+        return;
+    }
+}
+
+void CameraWidget::onImageSaved(int id, const QString &fileName)
+{
+    Q_UNUSED(id);
+    emit snapshotSaved(fileName);
 }
 
 void CameraWidget::setFallbackImage(const QString &filePath)
@@ -269,7 +414,7 @@ QPixmap CameraWidget::generatePlaceholderPixmap() const
     painter.drawText(QRect(0, h / 2 - 4, w, 28), Qt::AlignCenter,
                      QStringLiteral("未检测到可用摄像头，已自动降级"));
 
-    // 左上角 REC 标记与时间
+    // 左上角模拟标记与时间
     painter.setPen(QColor(0xe0, 0x6c, 0x6c));
     painter.drawText(QRect(m + 10, m + 6, 200, 20), Qt::AlignLeft | Qt::AlignVCenter,
                      QStringLiteral("● 模拟预览"));
