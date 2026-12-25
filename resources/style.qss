@@ -105,6 +105,42 @@ QLabel#photoPreview {
     color: #6f7b8a;
 }
 
+/* ========== 卡片与摄像头预览 ========== */
+QFrame#card {
+    background-color: #22272e;
+    border: 1px solid #2f3742;
+    border-radius: 6px;
+}
+
+QLabel#cardTitle {
+    font-size: 15px;
+    font-weight: bold;
+    color: #ffffff;
+}
+
+QStackedWidget#cameraPreview {
+    background-color: #11151a;
+    border: 1px solid #2f3742;
+    border-radius: 6px;
+}
+
+QLabel#cameraImage {
+    background-color: #11151a;
+}
+
+QLabel#cameraStatus {
+    color: #8b95a3;
+    font-size: 12px;
+}
+
+QLabel#snapshotPreview {
+    background-color: #171b20;
+    border: 1px solid #333b45;
+    border-radius: 4px;
+    color: #6f7b8a;
+    font-size: 11px;
+}
+
 /* ========== 通用控件 ========== */
 QPushButton {
     background-color: #2a3038;
