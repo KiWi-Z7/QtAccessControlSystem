@@ -1,4 +1,4 @@
-QT += core gui widgets sql multimedia multimediawidgets
+QT += core gui widgets sql network multimedia multimediawidgets
 
 TARGET = AccessControl
 TEMPLATE = app
@@ -12,6 +12,7 @@ SOURCES += src/data/database.cpp
 SOURCES += src/data/passwordutil.cpp
 SOURCES += src/data/dao/persondao.cpp
 SOURCES += src/core/model/persontablemodel.cpp
+SOURCES += src/net/protocol.cpp
 SOURCES += src/ui/mainwindow.cpp
 SOURCES += src/ui/dialogs/persondialog.cpp
 SOURCES += src/ui/widgets/camerawidget.cpp
@@ -26,6 +27,7 @@ HEADERS += src/data/database.h
 HEADERS += src/data/passwordutil.h
 HEADERS += src/data/dao/persondao.h
 HEADERS += src/core/model/persontablemodel.h
+HEADERS += src/net/protocol.h
 HEADERS += src/ui/mainwindow.h
 HEADERS += src/ui/dialogs/persondialog.h
 HEADERS += src/ui/widgets/camerawidget.h
