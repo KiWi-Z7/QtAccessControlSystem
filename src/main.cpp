@@ -1,5 +1,6 @@
 #include "ui/mainwindow.h"
 #include "data/database.h"
+#include "net/protocol.h"
 
 #include <QApplication>
 #include <QFile>
@@ -8,6 +9,8 @@
 int main(int argc, char *argv[])
 {
     QApplication a(argc, argv);
+    // 跨线程信号槽传递自定义结构需要先注册元类型
+    qRegisterMetaType<ProtocolMessage>("ProtocolMessage");
     a.setApplicationName(QStringLiteral("AccessControl"));
     a.setApplicationDisplayName(QStringLiteral("人脸门禁与访客管理系统"));
 

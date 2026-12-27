@@ -1,5 +1,7 @@
 #include "mainwindow.h"
 
+#include "net/devicelink.h"
+#include "net/doorsimulator.h"
 #include "pages/accesspage.h"
 #include "pages/dashboardpage.h"
 #include "pages/monitorpage.h"
@@ -13,15 +15,31 @@
 #include <QPushButton>
 #include <QStackedWidget>
 #include <QStatusBar>
+#include <QThread>
+#include <QTimer>
 #include <QVBoxLayout>
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
 {
     setupUi();
+    setupComm();
 }
 
-MainWindow::~MainWindow() = default;
+MainWindow::~MainWindow()
+{
+    shutdownComm();
+}
+
+DeviceLink *MainWindow::deviceLink() const
+{
+    return m_deviceLink;
+}
+
+DoorSimulator *MainWindow::simulator() const
+{
+    return m_simulator;
+}
 
 void MainWindow::setupUi()
 {
@@ -126,4 +144,85 @@ void MainWindow::switchPage(int pageIndex)
     }
     m_stack->setCurrentIndex(pageIndex);
     statusBar()->showMessage(QStringLiteral("当前页面：%1").arg(m_pageNames.value(pageIndex)));
+}
+
+void MainWindow::setupComm()
+{
+    // 虚拟门锁：独立线程 + 本机 9100 端口
+    m_simThread = new QThread(this);
+    m_simulator = new DoorSimulator;
+    m_simulator->moveToThread(m_simThread);
+    connect(m_simThread, &QThread::finished, m_simulator, &QObject::deleteLater);
+    m_simThread->start();
+    QMetaObject::invokeMethod(m_simulator, "start", Qt::QueuedConnection, Q_ARG(quint16, 9100));
+
+    // 通信客户端：独立线程，自动连接 127.0.0.1:9100（失败自动重连）
+    m_linkThread = new QThread(this);
+    m_deviceLink = new DeviceLink;
+    m_deviceLink->moveToThread(m_linkThread);
+    connect(m_linkThread, &QThread::finished, m_deviceLink, &QObject::deleteLater);
+    m_linkThread->start();
+
+    // 稍等虚拟门锁开始监听后再连接，连接失败会自动重连
+    QTimer::singleShot(300, m_deviceLink, [this]() {
+        m_deviceLink->connectToDevice(QStringLiteral("127.0.0.1"), 9100);
+    });
+
+    // 状态栏设备连接状态
+    m_connStatusLabel = new QLabel(this);
+    m_connStatusLabel->setObjectName(QStringLiteral("connStatus"));
+    statusBar()->addPermanentWidget(m_connStatusLabel);
+
+    connect(m_deviceLink, &DeviceLink::connectedChanged, this, [this](bool connected) {
+        m_commConnected = connected;
+        if (!connected) {
+            m_commOnline = false;
+        }
+        updateCommStatus();
+    });
+    connect(m_deviceLink, &DeviceLink::deviceOnlineChanged, this, [this](bool online) {
+        m_commOnline = online;
+        updateCommStatus();
+    });
+
+    updateCommStatus();
+}
+
+void MainWindow::shutdownComm()
+{
+    if (m_deviceLink && m_linkThread && m_linkThread->isRunning()) {
+        QMetaObject::invokeMethod(m_deviceLink, "disconnectFromDevice", Qt::BlockingQueuedConnection);
+    }
+    if (m_simulator && m_simThread && m_simThread->isRunning()) {
+        QMetaObject::invokeMethod(m_simulator, "stop", Qt::BlockingQueuedConnection);
+    }
+    if (m_linkThread) {
+        m_linkThread->quit();
+        m_linkThread->wait(2000);
+    }
+    if (m_simThread) {
+        m_simThread->quit();
+        m_simThread->wait(2000);
+    }
+    m_deviceLink = nullptr;
+    m_simulator = nullptr;
+    m_linkThread = nullptr;
+    m_simThread = nullptr;
+}
+
+void MainWindow::updateCommStatus()
+{
+    if (!m_connStatusLabel) {
+        return;
+    }
+    if (m_commConnected && m_commOnline) {
+        m_connStatusLabel->setText(QStringLiteral("● 门禁设备在线  127.0.0.1:9100"));
+        m_connStatusLabel->setStyleSheet(QStringLiteral("color: #4caf50; padding: 0 8px;"));
+    } else if (m_commConnected) {
+        m_connStatusLabel->setText(QStringLiteral("● 门禁设备连接中…"));
+        m_connStatusLabel->setStyleSheet(QStringLiteral("color: #e6c15a; padding: 0 8px;"));
+    } else {
+        m_connStatusLabel->setText(QStringLiteral("● 门禁设备离线，重连中…"));
+        m_connStatusLabel->setStyleSheet(QStringLiteral("color: #e06c6c; padding: 0 8px;"));
+    }
 }
