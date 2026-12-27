@@ -47,6 +47,7 @@ signals:
     void frameReceived(const QString &jsonLine);
     void invalidFrameReceived(const QString &jsonLine, const QString &reason);
     void messageReceived(const ProtocolMessage &message);
+    void commandDispatched(quint32 seq, const QString &msgType);
     void commandAcked(quint32 seq, int code, const QString &msg);
     void commandFailed(quint32 seq, const QString &reason);
     void duplicateIgnored(quint32 seq, const QString &msgType);

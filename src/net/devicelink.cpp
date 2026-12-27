@@ -143,6 +143,7 @@ quint32 DeviceLink::sendCommand(const QString &msgType, const QJsonObject &paylo
     m_pending.insert(seq, cmd);
     cmd->timer->start(m_commandTimeoutMs);
 
+    emit commandDispatched(seq, msgType);
     sendFrame(frame);
     return seq;
 }

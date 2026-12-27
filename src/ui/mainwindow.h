@@ -7,6 +7,7 @@
 
 class QStackedWidget;
 class QPushButton;
+class AccessPage;
 class QLabel;
 class QThread;
 class DeviceLink;
@@ -36,6 +37,7 @@ private:
     void updateCommStatus();
 
     QStackedWidget *m_stack = nullptr;
+    AccessPage *m_accessPage = nullptr;
     QList<QPushButton *> m_navButtons;
     QStringList m_pageNames;
 

@@ -65,7 +65,8 @@ void MainWindow::setupUi()
     m_stack->setObjectName(QStringLiteral("pageStack"));
     m_stack->addWidget(new DashboardPage(m_stack));
     m_stack->addWidget(new PersonPage(m_stack));
-    m_stack->addWidget(new AccessPage(m_stack));
+    m_accessPage = new AccessPage(m_stack);
+    m_stack->addWidget(m_accessPage);
     m_stack->addWidget(new VisitorPage(m_stack));
     m_stack->addWidget(new RecordPage(m_stack));
     m_stack->addWidget(new MonitorPage(m_stack));
@@ -167,6 +168,11 @@ void MainWindow::setupComm()
     QTimer::singleShot(300, m_deviceLink, [this]() {
         m_deviceLink->connectToDevice(QStringLiteral("127.0.0.1"), 9100);
     });
+
+    // 门禁通行页注入通信客户端
+    if (m_accessPage) {
+        m_accessPage->setDeviceLink(m_deviceLink);
+    }
 
     // 状态栏设备连接状态
     m_connStatusLabel = new QLabel(this);

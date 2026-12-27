@@ -141,6 +141,41 @@ QLabel#snapshotPreview {
     font-size: 11px;
 }
 
+QLabel#linkStateLabel {
+    font-size: 12px;
+    color: #e6c15a;
+}
+
+/* 核验反馈条：按 state 动态属性切换配色 */
+QLabel#feedbackLabel {
+    background-color: #262c34;
+    color: #b6c0cc;
+    border: 1px solid #333b45;
+    border-radius: 6px;
+    padding: 12px 14px;
+    font-size: 14px;
+}
+
+QLabel#feedbackLabel[state="pending"] {
+    background-color: #2c2a1f;
+    color: #e6c15a;
+    border-color: #5c5326;
+}
+
+QLabel#feedbackLabel[state="success"] {
+    background-color: #1e3324;
+    color: #6fd07a;
+    border-color: #2f5a3a;
+    font-weight: bold;
+}
+
+QLabel#feedbackLabel[state="error"] {
+    background-color: #3a2222;
+    color: #ff8a8a;
+    border-color: #6b3232;
+    font-weight: bold;
+}
+
 /* ========== 通用控件 ========== */
 QPushButton {
     background-color: #2a3038;
