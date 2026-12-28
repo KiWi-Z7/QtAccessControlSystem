@@ -8,6 +8,7 @@
 class QStackedWidget;
 class QPushButton;
 class AccessPage;
+class MonitorPage;
 class QLabel;
 class QThread;
 class DeviceLink;
@@ -38,6 +39,7 @@ private:
 
     QStackedWidget *m_stack = nullptr;
     AccessPage *m_accessPage = nullptr;
+    MonitorPage *m_monitorPage = nullptr;
     QList<QPushButton *> m_navButtons;
     QStringList m_pageNames;
 

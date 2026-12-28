@@ -74,7 +74,8 @@ void MainWindow::setupUi()
     if (m_accessPage) {
         connect(m_accessPage, &AccessPage::passRecorded, recordPage, &RecordPage::refresh);
     }
-    m_stack->addWidget(new MonitorPage(m_stack));
+    m_monitorPage = new MonitorPage(m_stack);
+    m_stack->addWidget(m_monitorPage);
     rootLayout->addWidget(m_stack, 1);
 
     setCentralWidget(central);
@@ -177,6 +178,10 @@ void MainWindow::setupComm()
     // 门禁通行页注入通信客户端
     if (m_accessPage) {
         m_accessPage->setDeviceLink(m_deviceLink);
+    }
+    // 通信监控页注入通信客户端与虚拟门锁
+    if (m_monitorPage) {
+        m_monitorPage->setCommObjects(m_deviceLink, m_simulator);
     }
 
     // 状态栏设备连接状态
