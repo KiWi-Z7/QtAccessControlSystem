@@ -68,7 +68,12 @@ void MainWindow::setupUi()
     m_accessPage = new AccessPage(m_stack);
     m_stack->addWidget(m_accessPage);
     m_stack->addWidget(new VisitorPage(m_stack));
-    m_stack->addWidget(new RecordPage(m_stack));
+    RecordPage *recordPage = new RecordPage(m_stack);
+    m_stack->addWidget(recordPage);
+    // 门禁通行产生新记录后刷新通行记录页（当前筛选条件不变）
+    if (m_accessPage) {
+        connect(m_accessPage, &AccessPage::passRecorded, recordPage, &RecordPage::refresh);
+    }
     m_stack->addWidget(new MonitorPage(m_stack));
     rootLayout->addWidget(m_stack, 1);
 
