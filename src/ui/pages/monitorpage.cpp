@@ -3,14 +3,18 @@
 #include "net/devicelink.h"
 #include "net/doorsimulator.h"
 
+#include <QCheckBox>
 #include <QColor>
 #include <QDateTime>
+#include <QFormLayout>
 #include <QFrame>
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QLabel>
 #include <QPlainTextEdit>
 #include <QPushButton>
+#include <QSignalBlocker>
+#include <QSpinBox>
 #include <QTableWidget>
 #include <QTableWidgetItem>
 #include <QVBoxLayout>
@@ -80,7 +84,17 @@ void MonitorPage::setupUi()
     QHBoxLayout *contentLayout = new QHBoxLayout;
     contentLayout->setSpacing(14);
     contentLayout->addWidget(createFrameCard(), 1);
-    contentLayout->addWidget(createLogCard());
+
+    // 右侧：故障注入 + 通信日志
+    QWidget *rightColumn = new QWidget(this);
+    rightColumn->setFixedWidth(300);
+    QVBoxLayout *rightLayout = new QVBoxLayout(rightColumn);
+    rightLayout->setContentsMargins(0, 0, 0, 0);
+    rightLayout->setSpacing(12);
+    rightLayout->addWidget(createFaultCard());
+    rightLayout->addWidget(createLogCard(), 1);
+    contentLayout->addWidget(rightColumn);
+
     layout->addLayout(contentLayout, 1);
 }
 
@@ -153,11 +167,79 @@ QWidget *MonitorPage::createFrameCard()
     return card;
 }
 
+QWidget *MonitorPage::createFaultCard()
+{
+    QFrame *card = new QFrame(this);
+    card->setObjectName(QStringLiteral("card"));
+    QVBoxLayout *cardLayout = new QVBoxLayout(card);
+    cardLayout->setContentsMargins(16, 14, 16, 14);
+    cardLayout->setSpacing(10);
+
+    QLabel *cardTitle = new QLabel(QStringLiteral("故障注入"), card);
+    cardTitle->setObjectName(QStringLiteral("cardTitle"));
+    cardLayout->addWidget(cardTitle);
+
+    QFormLayout *form = new QFormLayout;
+    form->setLabelAlignment(Qt::AlignRight | Qt::AlignVCenter);
+    form->setHorizontalSpacing(10);
+    form->setVerticalSpacing(10);
+
+    m_offlineCheck = new QCheckBox(QStringLiteral("模拟设备离线"), card);
+    connect(m_offlineCheck, &QCheckBox::toggled, this, &MonitorPage::onOfflineToggled);
+    form->addRow(QStringLiteral("设备状态"), m_offlineCheck);
+
+    m_delaySpin = new QSpinBox(card);
+    m_delaySpin->setRange(0, 5000);
+    m_delaySpin->setSingleStep(100);
+    m_delaySpin->setSuffix(QStringLiteral(" ms"));
+    m_delaySpin->setValue(0);
+    connect(m_delaySpin, QOverload<int>::of(&QSpinBox::valueChanged),
+            this, &MonitorPage::onDelayChanged);
+    form->addRow(QStringLiteral("响应延迟"), m_delaySpin);
+
+    m_dropRateSpin = new QSpinBox(card);
+    m_dropRateSpin->setRange(0, 100);
+    m_dropRateSpin->setSingleStep(10);
+    m_dropRateSpin->setSuffix(QStringLiteral(" %"));
+    m_dropRateSpin->setValue(0);
+    connect(m_dropRateSpin, QOverload<int>::of(&QSpinBox::valueChanged),
+            this, &MonitorPage::onDropRateChanged);
+    form->addRow(QStringLiteral("随机丢包率"), m_dropRateSpin);
+
+    m_errorCodeSpin = new QSpinBox(card);
+    m_errorCodeSpin->setRange(0, 999);
+    m_errorCodeSpin->setSpecialValueText(QStringLiteral("关闭"));
+    m_errorCodeSpin->setValue(0);
+    connect(m_errorCodeSpin, QOverload<int>::of(&QSpinBox::valueChanged),
+            this, &MonitorPage::onErrorCodeChanged);
+    form->addRow(QStringLiteral("强制错误码"), m_errorCodeSpin);
+
+    cardLayout->addLayout(form);
+
+    QHBoxLayout *btnRow = new QHBoxLayout;
+    btnRow->setSpacing(8);
+    QPushButton *dropNextBtn = new QPushButton(QStringLiteral("丢弃下 1 条命令"), card);
+    connect(dropNextBtn, &QPushButton::clicked, this, &MonitorPage::onDropNextClicked);
+    QPushButton *resetBtn = new QPushButton(QStringLiteral("恢复默认"), card);
+    connect(resetBtn, &QPushButton::clicked, this, &MonitorPage::onResetFaults);
+    btnRow->addWidget(dropNextBtn);
+    btnRow->addWidget(resetBtn);
+    cardLayout->addLayout(btnRow);
+
+    QLabel *hint = new QLabel(
+        QStringLiteral("故障由内置虚拟门锁执行：离线会断开连接并停止监听，恢复后上位机自动重连；丢包使命令无应答，触发 2 秒超时重试。"),
+        card);
+    hint->setObjectName(QStringLiteral("pageHint"));
+    hint->setWordWrap(true);
+    cardLayout->addWidget(hint);
+
+    return card;
+}
+
 QWidget *MonitorPage::createLogCard()
 {
     QFrame *card = new QFrame(this);
     card->setObjectName(QStringLiteral("card"));
-    card->setFixedWidth(300);
     QVBoxLayout *cardLayout = new QVBoxLayout(card);
     cardLayout->setContentsMargins(16, 14, 16, 14);
     cardLayout->setSpacing(10);
@@ -318,4 +400,74 @@ void MonitorPage::onClearFrames()
 {
     m_frameTable->setRowCount(0);
     m_frameCountLabel->setText(QStringLiteral("共 0 条"));
+}
+
+void MonitorPage::onOfflineToggled(bool checked)
+{
+    if (!m_sim) {
+        return;
+    }
+    DoorSimulator *sim = m_sim;
+    QMetaObject::invokeMethod(sim, [sim, checked]() { sim->setOffline(checked); }, Qt::QueuedConnection);
+}
+
+void MonitorPage::onDelayChanged(int ms)
+{
+    if (!m_sim) {
+        return;
+    }
+    DoorSimulator *sim = m_sim;
+    QMetaObject::invokeMethod(sim, [sim, ms]() { sim->setResponseDelayMs(ms); }, Qt::QueuedConnection);
+}
+
+void MonitorPage::onDropRateChanged(int percent)
+{
+    if (!m_sim) {
+        return;
+    }
+    DoorSimulator *sim = m_sim;
+    QMetaObject::invokeMethod(sim, [sim, percent]() { sim->setDropRatePercent(percent); }, Qt::QueuedConnection);
+}
+
+void MonitorPage::onDropNextClicked()
+{
+    if (!m_sim) {
+        return;
+    }
+    DoorSimulator *sim = m_sim;
+    QMetaObject::invokeMethod(sim, [sim]() { sim->setDropNextCommands(1); }, Qt::QueuedConnection);
+}
+
+void MonitorPage::onErrorCodeChanged(int code)
+{
+    if (!m_sim) {
+        return;
+    }
+    DoorSimulator *sim = m_sim;
+    QMetaObject::invokeMethod(sim, [sim, code]() { sim->setForceErrorCode(code); }, Qt::QueuedConnection);
+}
+
+void MonitorPage::onResetFaults()
+{
+    {
+        const QSignalBlocker blockOffline(m_offlineCheck);
+        const QSignalBlocker blockDelay(m_delaySpin);
+        const QSignalBlocker blockDrop(m_dropRateSpin);
+        const QSignalBlocker blockError(m_errorCodeSpin);
+        m_offlineCheck->setChecked(false);
+        m_delaySpin->setValue(0);
+        m_dropRateSpin->setValue(0);
+        m_errorCodeSpin->setValue(0);
+    }
+    if (!m_sim) {
+        return;
+    }
+    DoorSimulator *sim = m_sim;
+    QMetaObject::invokeMethod(sim, [sim]() {
+        sim->setOffline(false);
+        sim->setResponseDelayMs(0);
+        sim->setDropRatePercent(0);
+        sim->setDropNextCommands(0);
+        sim->setForceErrorCode(0);
+    }, Qt::QueuedConnection);
 }

@@ -8,8 +8,10 @@
 
 class DeviceLink;
 class DoorSimulator;
+class QCheckBox;
 class QLabel;
 class QPlainTextEdit;
+class QSpinBox;
 class QTableWidget;
 
 /**
@@ -33,11 +35,18 @@ private slots:
     void onLogFromLink(const QString &text);
     void onLogFromSim(const QString &text);
     void onClearFrames();
+    void onOfflineToggled(bool checked);
+    void onDelayChanged(int ms);
+    void onDropRateChanged(int percent);
+    void onDropNextClicked();
+    void onErrorCodeChanged(int code);
+    void onResetFaults();
 
 private:
     void setupUi();
     QWidget *createStatusCard();
     QWidget *createFrameCard();
+    QWidget *createFaultCard();
     QWidget *createLogCard();
     void appendFrameRow(const QString &direction, const QString &json, bool received);
     void appendLog(const QString &source, const QString &text);
@@ -53,6 +62,12 @@ private:
     QLabel *m_frameCountLabel = nullptr;
     QTableWidget *m_frameTable = nullptr;
     QPlainTextEdit *m_logEdit = nullptr;
+
+    // 故障注入面板
+    QCheckBox *m_offlineCheck = nullptr;
+    QSpinBox *m_delaySpin = nullptr;
+    QSpinBox *m_dropRateSpin = nullptr;
+    QSpinBox *m_errorCodeSpin = nullptr;
 
     int m_sentFrames = 0;
     int m_recvFrames = 0;
