@@ -7,12 +7,16 @@
 
 class CameraWidget;
 class DeviceLink;
+class QComboBox;
 class QLabel;
 class QLineEdit;
 class QPushButton;
+class QStackedWidget;
 
 /**
- * 门禁通行页：左侧摄像头预览与抓拍留证，右侧员工工号 + 密码核验，
+ * 门禁通行页：左侧摄像头预览与抓拍留证，右侧支持两种核验方式：
+ *   员工通行：工号 + 密码
+ *   访客通行：临时授权码
  * 核验通过后向虚拟门锁发送 open_door 并等待 ACK，最终结果写入通行记录。
  */
 class AccessPage : public QWidget
@@ -32,6 +36,7 @@ private slots:
     void onVerify();
     void onClear();
     void onCapture();
+    void onModeChanged(int index);
     void onSnapshotSaved(const QString &path);
     void onCaptureFailed(const QString &reason);
     void onCommandDispatched(quint32 seq, const QString &msgType);
@@ -54,6 +59,8 @@ private:
 
     void setupUi();
     QWidget *createVerifyCard();
+    QWidget *createPersonForm();
+    QWidget *createVisitorForm();
     void showSnapshot(const QString &path);
     void setFeedback(const QString &state, const QString &text);
     void updateLinkState();
@@ -61,6 +68,7 @@ private:
     void finishVerdict(bool allowed, const QString &reason);
     void maybeFinalizeFlow();
     void finalizeFlow();
+    QString idleFeedbackText() const;
 
     CameraWidget *m_camera = nullptr;
     DeviceLink *m_link = nullptr;
@@ -68,8 +76,11 @@ private:
     QLabel *m_snapshotInfo = nullptr;
     QLabel *m_linkStateLabel = nullptr;
     QLabel *m_feedbackLabel = nullptr;
+    QComboBox *m_modeCombo = nullptr;
+    QStackedWidget *m_formStack = nullptr;
     QLineEdit *m_empNoEdit = nullptr;
     QLineEdit *m_passwordEdit = nullptr;
+    QLineEdit *m_visitorCodeEdit = nullptr;
     QPushButton *m_verifyBtn = nullptr;
     QPushButton *m_captureBtn = nullptr;
 

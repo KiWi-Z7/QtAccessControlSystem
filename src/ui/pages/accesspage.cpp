@@ -3,6 +3,7 @@
 #include "net/devicelink.h"
 #include "ui/widgets/camerawidget.h"
 
+#include <QComboBox>
 #include <QFileInfo>
 #include <QFormLayout>
 #include <QFrame>
@@ -12,6 +13,7 @@
 #include <QMessageBox>
 #include <QPixmap>
 #include <QPushButton>
+#include <QStackedWidget>
 #include <QStyle>
 #include <QTimer>
 #include <QVBoxLayout>
@@ -22,7 +24,7 @@ AccessPage::AccessPage(QWidget *parent)
 {
     setupUi();
     m_camera->start();
-    setFeedback(QStringLiteral("idle"), QStringLiteral("等待核验：请输入工号与密码"));
+    setFeedback(QStringLiteral("idle"), idleFeedbackText());
 }
 
 void AccessPage::setDeviceLink(DeviceLink *link)
@@ -118,24 +120,17 @@ QWidget *AccessPage::createVerifyCard()
     headRow->addWidget(m_linkStateLabel);
     cardLayout->addLayout(headRow);
 
-    QFormLayout *form = new QFormLayout;
-    form->setLabelAlignment(Qt::AlignRight | Qt::AlignVCenter);
-    form->setHorizontalSpacing(12);
-    form->setVerticalSpacing(12);
+    m_modeCombo = new QComboBox(card);
+    m_modeCombo->addItem(QStringLiteral("员工通行（工号 + 密码）"));
+    m_modeCombo->addItem(QStringLiteral("访客通行（临时授权码）"));
+    connect(m_modeCombo, QOverload<int>::of(&QComboBox::currentIndexChanged),
+            this, &AccessPage::onModeChanged);
+    cardLayout->addWidget(m_modeCombo);
 
-    m_empNoEdit = new QLineEdit(card);
-    m_empNoEdit->setPlaceholderText(QStringLiteral("请输入工号，如 E1001"));
-    m_empNoEdit->setClearButtonEnabled(true);
-    connect(m_empNoEdit, &QLineEdit::returnPressed, this, [this]() { m_passwordEdit->setFocus(); });
-    form->addRow(QStringLiteral("工号"), m_empNoEdit);
-
-    m_passwordEdit = new QLineEdit(card);
-    m_passwordEdit->setEchoMode(QLineEdit::Password);
-    m_passwordEdit->setPlaceholderText(QStringLiteral("请输入密码"));
-    connect(m_passwordEdit, &QLineEdit::returnPressed, this, &AccessPage::onVerify);
-    form->addRow(QStringLiteral("密码"), m_passwordEdit);
-
-    cardLayout->addLayout(form);
+    m_formStack = new QStackedWidget(card);
+    m_formStack->addWidget(createPersonForm());
+    m_formStack->addWidget(createVisitorForm());
+    cardLayout->addWidget(m_formStack);
 
     QHBoxLayout *btnRow = new QHBoxLayout;
     btnRow->setSpacing(10);
@@ -168,6 +163,61 @@ QWidget *AccessPage::createVerifyCard()
     return card;
 }
 
+QWidget *AccessPage::createPersonForm()
+{
+    QWidget *page = new QWidget;
+    QFormLayout *form = new QFormLayout(page);
+    form->setContentsMargins(0, 4, 0, 0);
+    form->setLabelAlignment(Qt::AlignRight | Qt::AlignVCenter);
+    form->setHorizontalSpacing(12);
+    form->setVerticalSpacing(12);
+
+    m_empNoEdit = new QLineEdit(page);
+    m_empNoEdit->setPlaceholderText(QStringLiteral("请输入工号，如 E1001"));
+    m_empNoEdit->setClearButtonEnabled(true);
+    connect(m_empNoEdit, &QLineEdit::returnPressed, this, [this]() { m_passwordEdit->setFocus(); });
+    form->addRow(QStringLiteral("工号"), m_empNoEdit);
+
+    m_passwordEdit = new QLineEdit(page);
+    m_passwordEdit->setEchoMode(QLineEdit::Password);
+    m_passwordEdit->setPlaceholderText(QStringLiteral("请输入密码"));
+    connect(m_passwordEdit, &QLineEdit::returnPressed, this, &AccessPage::onVerify);
+    form->addRow(QStringLiteral("密码"), m_passwordEdit);
+
+    return page;
+}
+
+QWidget *AccessPage::createVisitorForm()
+{
+    QWidget *page = new QWidget;
+    QFormLayout *form = new QFormLayout(page);
+    form->setContentsMargins(0, 4, 0, 0);
+    form->setLabelAlignment(Qt::AlignRight | Qt::AlignVCenter);
+    form->setHorizontalSpacing(12);
+    form->setVerticalSpacing(12);
+
+    m_visitorCodeEdit = new QLineEdit(page);
+    m_visitorCodeEdit->setPlaceholderText(QStringLiteral("请输入访客临时授权码（6 位数字）"));
+    m_visitorCodeEdit->setClearButtonEnabled(true);
+    connect(m_visitorCodeEdit, &QLineEdit::returnPressed, this, &AccessPage::onVerify);
+    form->addRow(QStringLiteral("授权码"), m_visitorCodeEdit);
+
+    QLabel *tip = new QLabel(QStringLiteral("授权码由管理员在「访客预约」页审核通过后生成，过期满 5 秒内自动失效。"), page);
+    tip->setObjectName(QStringLiteral("pageHint"));
+    tip->setWordWrap(true);
+    form->addRow(QString(), tip);
+
+    return page;
+}
+
+QString AccessPage::idleFeedbackText() const
+{
+    if (m_modeCombo && m_modeCombo->currentIndex() == 1) {
+        return QStringLiteral("等待核验：请输入访客临时授权码");
+    }
+    return QStringLiteral("等待核验：请输入工号与密码");
+}
+
 void AccessPage::setFeedback(const QString &state, const QString &text)
 {
     if (!m_feedbackLabel) {
@@ -196,19 +246,42 @@ void AccessPage::updateLinkState()
     }
 }
 
+void AccessPage::onModeChanged(int)
+{
+    m_formStack->setCurrentIndex(m_modeCombo->currentIndex());
+    setFeedback(QStringLiteral("idle"), idleFeedbackText());
+    if (m_modeCombo->currentIndex() == 1) {
+        m_visitorCodeEdit->setFocus();
+    } else {
+        m_empNoEdit->setFocus();
+    }
+}
+
 void AccessPage::onVerify()
 {
     if (m_flow.active) {
         return;
     }
-    const QString empNo = m_empNoEdit->text().trimmed();
-    const QString password = m_passwordEdit->text();
-    if (empNo.isEmpty() || password.isEmpty()) {
-        setFeedback(QStringLiteral("error"), QStringLiteral("请输入工号和密码后再核验"));
-        return;
+
+    const bool visitorMode = (m_modeCombo->currentIndex() == 1);
+    AccessDecision decision;
+    if (visitorMode) {
+        const QString code = m_visitorCodeEdit->text().trimmed();
+        if (code.isEmpty()) {
+            setFeedback(QStringLiteral("error"), QStringLiteral("请输入访客临时授权码后再核验"));
+            return;
+        }
+        decision = AccessService::verifyVisitor(code);
+    } else {
+        const QString empNo = m_empNoEdit->text().trimmed();
+        const QString password = m_passwordEdit->text();
+        if (empNo.isEmpty() || password.isEmpty()) {
+            setFeedback(QStringLiteral("error"), QStringLiteral("请输入工号和密码后再核验"));
+            return;
+        }
+        decision = AccessService::verifyPerson(empNo, password);
     }
 
-    const AccessDecision decision = AccessService::verifyPerson(empNo, password);
     startFlow(decision);
 
     if (!decision.allowed) {
@@ -245,8 +318,13 @@ void AccessPage::onClear()
     }
     m_empNoEdit->clear();
     m_passwordEdit->clear();
-    setFeedback(QStringLiteral("idle"), QStringLiteral("等待核验：请输入工号与密码"));
-    m_empNoEdit->setFocus();
+    m_visitorCodeEdit->clear();
+    setFeedback(QStringLiteral("idle"), idleFeedbackText());
+    if (m_modeCombo->currentIndex() == 1) {
+        m_visitorCodeEdit->setFocus();
+    } else {
+        m_empNoEdit->setFocus();
+    }
 }
 
 void AccessPage::onCapture()
@@ -319,6 +397,7 @@ void AccessPage::startFlow(const AccessDecision &decision)
     m_flow.decision = decision;
     m_flow.flowId = ++m_flowCounter;
     m_verifyBtn->setEnabled(false);
+    m_modeCombo->setEnabled(false);
 
     // 抓拍兜底：3 秒内未收到抓拍结果则按无留证继续，避免流程卡死
     const int flowId = m_flow.flowId;
@@ -365,9 +444,16 @@ void AccessPage::finalizeFlow()
 
     m_flow = PendingFlow();
     m_verifyBtn->setEnabled(true);
+    m_modeCombo->setEnabled(true);
+
     m_passwordEdit->clear();
+    m_visitorCodeEdit->clear();
     if (allowed) {
         m_empNoEdit->clear();
+    }
+    if (m_modeCombo->currentIndex() == 1) {
+        m_visitorCodeEdit->setFocus();
+    } else if (allowed) {
         m_empNoEdit->setFocus();
     } else {
         m_passwordEdit->setFocus();

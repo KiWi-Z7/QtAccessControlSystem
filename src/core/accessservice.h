@@ -13,7 +13,7 @@ struct AccessDecision
     bool allowed = false;
     QString subjectType;   // person / visitor
     int subjectId = 0;
-    QString displayName;   // 例如：张三（E1001）
+    QString displayName;   // 例如：张三（E1001） / 访客 李四
     QString reason;        // 允许时的说明 / 拒绝原因
 };
 
@@ -25,6 +25,9 @@ class AccessService
 public:
     // 员工核验：工号 + 密码
     static AccessDecision verifyPerson(const QString &empNo, const QString &password);
+
+    // 访客核验：临时授权码（校验审核状态与有效期）
+    static AccessDecision verifyVisitor(const QString &passCode);
 
     // 将最终判定写入通行记录表，成功返回记录 id，失败返回 -1
     static int recordPass(const AccessDecision &decision, bool allowed, const QString &reason,
