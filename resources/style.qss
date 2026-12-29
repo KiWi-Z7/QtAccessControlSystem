@@ -186,6 +186,24 @@ QCheckBox::indicator:checked {
     border-color: #4c9aff;
 }
 
+/* 总览看板统计卡片 */
+QLabel#statTitle {
+    font-size: 12px;
+    color: #8b95a3;
+}
+
+QLabel#statValue {
+    font-size: 30px;
+    font-weight: bold;
+    color: #e6edf5;
+}
+
+QLabel#statState {
+    font-size: 20px;
+    font-weight: bold;
+    color: #e6c15a;
+}
+
 /* 核验反馈条：按 state 动态属性切换配色 */
 QLabel#feedbackLabel {
     background-color: #262c34;

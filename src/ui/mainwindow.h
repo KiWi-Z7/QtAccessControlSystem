@@ -8,6 +8,7 @@
 class QStackedWidget;
 class QPushButton;
 class AccessPage;
+class DashboardPage;
 class MonitorPage;
 class QLabel;
 class QThread;
@@ -35,11 +36,15 @@ private:
     // 通信层：虚拟门锁与通信客户端各占一个工作线程
     void setupComm();
     void shutdownComm();
+    void setupAlerts();
     void updateCommStatus();
 
     QStackedWidget *m_stack = nullptr;
     AccessPage *m_accessPage = nullptr;
+    DashboardPage *m_dashboardPage = nullptr;
     MonitorPage *m_monitorPage = nullptr;
+    bool m_commEverConnected = false;
+    bool m_hadDisconnect = false;
     QList<QPushButton *> m_navButtons;
     QStringList m_pageNames;
 

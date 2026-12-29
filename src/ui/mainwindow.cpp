@@ -1,5 +1,6 @@
 #include "mainwindow.h"
 
+#include "data/dao/alertdao.h"
 #include "net/devicelink.h"
 #include "net/doorsimulator.h"
 #include "pages/accesspage.h"
@@ -63,7 +64,8 @@ void MainWindow::setupUi()
 
     m_stack = new QStackedWidget(central);
     m_stack->setObjectName(QStringLiteral("pageStack"));
-    m_stack->addWidget(new DashboardPage(m_stack));
+    m_dashboardPage = new DashboardPage(m_stack);
+    m_stack->addWidget(m_dashboardPage);
     m_stack->addWidget(new PersonPage(m_stack));
     m_accessPage = new AccessPage(m_stack);
     m_stack->addWidget(m_accessPage);
@@ -183,6 +185,11 @@ void MainWindow::setupComm()
     if (m_monitorPage) {
         m_monitorPage->setCommObjects(m_deviceLink, m_simulator);
     }
+    // 总览看板注入通信客户端（设备状态灯）
+    if (m_dashboardPage) {
+        m_dashboardPage->setDeviceLink(m_deviceLink);
+    }
+    setupAlerts();
 
     // 状态栏设备连接状态
     m_connStatusLabel = new QLabel(this);
@@ -202,6 +209,55 @@ void MainWindow::setupComm()
     });
 
     updateCommStatus();
+}
+
+void MainWindow::setupAlerts()
+{
+    if (!m_deviceLink) {
+        return;
+    }
+
+    // 连接断开 / 恢复
+    connect(m_deviceLink, &DeviceLink::connectedChanged, this, [this](bool connected) {
+        if (connected) {
+            if (m_hadDisconnect) {
+                AlertDao::add(QStringLiteral("info"), QStringLiteral("device_online"),
+                              QStringLiteral("门禁设备已重新连接并恢复在线"));
+                m_hadDisconnect = false;
+            }
+            m_commEverConnected = true;
+        } else if (m_commEverConnected) {
+            AlertDao::add(QStringLiteral("warning"), QStringLiteral("device_offline"),
+                          QStringLiteral("门禁设备连接断开，客户端正在自动重连"));
+            m_hadDisconnect = true;
+        }
+    });
+
+    // 心跳超时
+    connect(m_deviceLink, &DeviceLink::heartbeatTimeout, this, [this]() {
+        AlertDao::add(QStringLiteral("error"), QStringLiteral("heartbeat_timeout"),
+                      QStringLiteral("超过 5 秒未收到设备心跳，判定门禁设备离线"));
+    });
+
+    // 非法报文
+    connect(m_deviceLink, &DeviceLink::invalidFrameReceived, this, [this](const QString &, const QString &reason) {
+        AlertDao::add(QStringLiteral("warning"), QStringLiteral("invalid_frame"),
+                      QStringLiteral("丢弃非法报文：%1").arg(reason));
+    });
+
+    // 命令失败（超时重试耗尽 / 设备未连接等）
+    connect(m_deviceLink, &DeviceLink::commandFailed, this, [this](quint32 seq, const QString &reason) {
+        AlertDao::add(QStringLiteral("warning"), QStringLiteral("command_failed"),
+                      QStringLiteral("命令 seq=%1 执行失败：%2").arg(seq).arg(reason));
+    });
+
+    // 门锁返回非 0 错误码
+    connect(m_deviceLink, &DeviceLink::commandAcked, this, [this](quint32, int code, const QString &msg) {
+        if (code != 0) {
+            AlertDao::add(QStringLiteral("error"), QStringLiteral("door_error"),
+                          QStringLiteral("门锁返回错误码 %1：%2").arg(code).arg(msg));
+        }
+    });
 }
 
 void MainWindow::shutdownComm()
