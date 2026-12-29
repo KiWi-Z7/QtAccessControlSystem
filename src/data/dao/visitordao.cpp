@@ -50,9 +50,10 @@ Visitor readVisitor(const QSqlQuery &query)
 
 int VisitorDao::expireOverdue()
 {
+    // 存储格式精确到秒，now 与 valid_to 同为该格式，使用 <= 保证到期当秒即判过期（与界面判定一致）
     const QString now = QDateTime::currentDateTime().toString(QLatin1String(kDateTimeFormat()));
     QSqlQuery query(Database::instance().db());
-    query.prepare(QStringLiteral("UPDATE visitor SET status = 3 WHERE status = 1 AND valid_to < ?"));
+    query.prepare(QStringLiteral("UPDATE visitor SET status = 3 WHERE status = 1 AND valid_to <= ?"));
     query.addBindValue(now);
     if (!query.exec()) {
         return 0;

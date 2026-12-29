@@ -66,12 +66,11 @@ AccessDecision AccessService::verifyVisitor(const QString &passCode)
     decision.subjectId = visitor.id;
     decision.displayName = QStringLiteral("访客 %1").arg(visitor.name);
 
-    const QString fmt = QLatin1String(VisitorDao::kDateTimeFormat());
-    const QDateTime now = QDateTime::currentDateTime();
-    const QDateTime validFrom = QDateTime::fromString(visitor.validFrom, fmt);
-    const QDateTime validTo = QDateTime::fromString(visitor.validTo, fmt);
+    // 预约时间字段为固定格式 yyyy-MM-dd HH:mm:ss（补零），可直接按字符串比较；
+    // 与 VisitorDao::expireOverdue 的 valid_to <= now 口径保持一致，避免秒内边界状态不同步
+    const QString nowStr = QDateTime::currentDateTime().toString(QLatin1String(VisitorDao::kDateTimeFormat()));
 
-    if (visitor.status == 3 || (validTo.isValid() && now > validTo)) {
+    if (visitor.status == 3 || (!visitor.validTo.isEmpty() && visitor.validTo <= nowStr)) {
         VisitorDao::expireOverdue();
         decision.reason = QStringLiteral("授权码已过期");
         return decision;
@@ -88,7 +87,7 @@ AccessDecision AccessService::verifyVisitor(const QString &passCode)
         decision.reason = QStringLiteral("授权码无效");
         return decision;
     }
-    if (validFrom.isValid() && now < validFrom) {
+    if (!visitor.validFrom.isEmpty() && visitor.validFrom > nowStr) {
         decision.reason = QStringLiteral("未到预约生效时间（%1 起）").arg(visitor.validFrom.left(16));
         return decision;
     }
