@@ -44,6 +44,12 @@ public:
 
     // 按条件查询（联表补全姓名、工号），按时间倒序
     static QVector<PassRecord> list(const PassRecordFilter &filter = PassRecordFilter());
+
+    // 指定时间段内某结果的通行次数（result：allow / deny）
+    static int countByRange(const QString &dateFrom, const QString &dateTo, const QString &result);
+
+    // 今日某结果的通行次数（看板统计用）
+    static int countToday(const QString &result);
 };
 
 #endif // PASSRECORDDAO_H

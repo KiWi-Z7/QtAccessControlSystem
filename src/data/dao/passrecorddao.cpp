@@ -73,6 +73,28 @@ bool PassRecordDao::insert(PassRecord *record, QString *error)
     return true;
 }
 
+int PassRecordDao::countByRange(const QString &dateFrom, const QString &dateTo, const QString &result)
+{
+    QSqlQuery query(Database::instance().db());
+    query.prepare(QStringLiteral(
+        "SELECT COUNT(*) FROM pass_record WHERE ts >= ? AND ts <= ? AND result = ?"));
+    query.addBindValue(dateFrom);
+    query.addBindValue(dateTo);
+    query.addBindValue(result);
+    if (!query.exec() || !query.next()) {
+        return 0;
+    }
+    return query.value(0).toInt();
+}
+
+int PassRecordDao::countToday(const QString &result)
+{
+    const QDate today = QDate::currentDate();
+    const QString from = QDateTime(today, QTime(0, 0, 0)).toString(QStringLiteral("yyyy-MM-dd HH:mm:ss"));
+    const QString to = QDateTime(today, QTime(23, 59, 59)).toString(QStringLiteral("yyyy-MM-dd HH:mm:ss"));
+    return countByRange(from, to, result);
+}
+
 QVector<PassRecord> PassRecordDao::list(const PassRecordFilter &filter)
 {
     QVector<PassRecord> result;

@@ -41,6 +41,9 @@ public:
     // 生成不与现有有效授权码重复的 6 位数字授权码
     static QString generatePassCode();
 
+    // 当前处于有效期内（已通过且在生效时间内）的访客数量
+    static int countActive();
+
 private:
     static bool passCodeExists(const QString &code);
 };

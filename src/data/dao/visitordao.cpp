@@ -220,3 +220,17 @@ QString VisitorDao::generatePassCode()
     }
     return QString::number(QRandomGenerator::global()->bounded(100000, 1000000));
 }
+
+int VisitorDao::countActive()
+{
+    expireOverdue();
+    const QString now = QDateTime::currentDateTime().toString(QLatin1String(kDateTimeFormat()));
+    QSqlQuery query(Database::instance().db());
+    query.prepare(QStringLiteral("SELECT COUNT(*) FROM visitor WHERE status = 1 AND valid_from <= ? AND valid_to >= ?"));
+    query.addBindValue(now);
+    query.addBindValue(now);
+    if (!query.exec() || !query.next()) {
+        return 0;
+    }
+    return query.value(0).toInt();
+}
