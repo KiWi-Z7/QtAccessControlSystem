@@ -1,6 +1,7 @@
 #include "mainwindow.h"
 
 #include "data/dao/alertdao.h"
+#include "data/dao/devicedao.h"
 #include "net/devicelink.h"
 #include "net/doorsimulator.h"
 #include "pages/accesspage.h"
@@ -231,6 +232,11 @@ void MainWindow::setupAlerts()
                           QStringLiteral("门禁设备连接断开，客户端正在自动重连"));
             m_hadDisconnect = true;
         }
+    });
+
+    // 设备上/下线时同步更新 device 表在线状态与最近在线时间
+    connect(m_deviceLink, &DeviceLink::deviceOnlineChanged, this, [](bool online) {
+        DeviceDao::setOnline(1, online);
     });
 
     // 心跳超时
