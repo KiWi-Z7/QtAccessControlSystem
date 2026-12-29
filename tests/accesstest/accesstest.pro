@@ -1,0 +1,14 @@
+QT += core sql
+QT -= gui
+TARGET = accesstest
+TEMPLATE = app
+CONFIG += c++11 console
+INCLUDEPATH += ../../src
+SOURCES += main.cpp
+SOURCES += ../../src/data/database.cpp
+SOURCES += ../../src/data/passwordutil.cpp
+SOURCES += ../../src/data/dao/persondao.cpp
+SOURCES += ../../src/data/dao/passrecorddao.cpp
+SOURCES += ../../src/data/dao/visitordao.cpp
+SOURCES += ../../src/core/accessservice.cpp
+SOURCES += ../../src/core/recordservice.cpp

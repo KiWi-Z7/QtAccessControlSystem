@@ -1,0 +1,13 @@
+QT += core network
+QT -= gui
+TARGET = commtest
+TEMPLATE = app
+CONFIG += c++11 console
+INCLUDEPATH += ../../src
+SOURCES += main.cpp
+SOURCES += ../../src/net/protocol.cpp
+SOURCES += ../../src/net/doorsimulator.cpp
+SOURCES += ../../src/net/devicelink.cpp
+HEADERS += ../../src/net/protocol.h
+HEADERS += ../../src/net/doorsimulator.h
+HEADERS += ../../src/net/devicelink.h
